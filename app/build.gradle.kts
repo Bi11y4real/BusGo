@@ -85,5 +85,6 @@ dependencies {
 
     //Accompanist dependency
     implementation("com.google.accompanist:accompanist-systemuicontroller:0.34.0")
-    implementation("com.google.accompanist:accompanist-systemuicontroller:0.32.0")
+
+    implementation("io.coil-kt:coil-compose:2.6.0")
 }
