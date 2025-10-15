@@ -5,6 +5,7 @@ sealed class Route(val route: String) {
     object Login : Route("login")
     object Signup : Route("signup")
     object Home : Route("home")
+    object TicketDetails : Route("ticketDetails")
 
     object Search : Route("search")
     object Results : Route("results")

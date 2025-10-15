@@ -85,4 +85,5 @@ dependencies {
 
     //Accompanist dependency
     implementation("com.google.accompanist:accompanist-systemuicontroller:0.34.0")
+    implementation("com.google.accompanist:accompanist-systemuicontroller:0.32.0")
 }
