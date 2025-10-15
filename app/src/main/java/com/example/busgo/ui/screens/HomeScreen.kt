@@ -22,7 +22,8 @@ data class Booking(val date: String, val route: String, val time: String, val im
 @Composable
 fun HomeScreen(
     onSearchClick: () -> Unit,
-    onProfileClick: () -> Unit
+    onProfileClick: () -> Unit,
+    onTicketClick: () -> Unit
 ) {
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
@@ -46,7 +47,7 @@ fun HomeScreen(
                 )
                 NavigationBarItem(
                     selected = false,
-                    onClick = { },
+                    onClick = onTicketClick,
                     icon = { Icon(painterResource(R.drawable.ic_ticket), contentDescription = "Tickets") },
                     label = { Text("Tickets") }
                 )
