@@ -7,6 +7,8 @@ sealed class Route(val route: String) {
     object Home : Route("home")
     object TicketDetails : Route("ticketDetails")
 
+    object Profile : Route("profile")
+
     object Search : Route("search")
     object Results : Route("results")
     object Seat : Route("seat")
