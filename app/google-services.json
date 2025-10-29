@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "24748873583",
+    "project_id": "busgo-ce0b1",
+    "storage_bucket": "busgo-ce0b1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:24748873583:android:05041d2e176552f60e7a9a",
+        "android_client_info": {
+          "package_name": "com.example.busgo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJ0lgR6gP2iP56lbJUdGfhuxjcIMWp8RU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -7,12 +7,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
+import androidx.navigation.NavController
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    navController: NavHostController,
+    navController: NavController,
     onBack: () -> Unit
 ) {
     Scaffold(
@@ -26,12 +26,10 @@ fun SettingsScreen(
                 }
             )
         }
-    ) { innerPadding -> // ✅ This parameter holds the padding from the Scaffold
+    ) { innerPadding ->
         Text(
             text = "Settings options will appear here.",
-            modifier = Modifier
-                .padding(innerPadding) // ✅ Uses the imported extension
-                .padding(16.dp)
+            modifier = Modifier.padding(innerPadding).padding(16.dp)
         )
     }
 }
