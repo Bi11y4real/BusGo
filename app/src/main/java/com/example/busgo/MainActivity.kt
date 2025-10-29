@@ -22,11 +22,19 @@ import com.example.busgo.ui.model.Ticket
 import com.example.busgo.ui.screens.*
 import com.example.busgo.ui.theme.BusGoTheme
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
+import com.google.firebase.FirebaseApp
+import com.example.busgo.data.AuthManager
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { BusGoApp() }
+
+        // ✅ Initialize Firebase
+        FirebaseApp.initializeApp(this)
+
+        setContent {
+            BusGoApp()
+        }
     }
 }
 
@@ -35,87 +43,94 @@ class MainActivity : ComponentActivity() {
 fun BusGoApp() {
     val navController = rememberNavController()
 
+    // ✅ Determine start screen based on login state
+    val startDestination = if (AuthManager.currentUser != null) {
+        Route.Home.route
+    } else {
+        Route.Onboarding.route
+    }
+
     BusGoTheme {
         Scaffold { innerPadding ->
             NavHost(
                 navController = navController,
-                startDestination = Route.Onboarding.route,
+                startDestination = startDestination,
                 modifier = Modifier.padding(innerPadding)
             ) {
 
-                // 🚀 Onboarding Screen
+                // 🚀 Onboarding
                 composable(Route.Onboarding.route) {
-                    SystemBarColor(color = Color(0xFF4FC3F7))
+                    SystemBarColor(Color(0xFF4FC3F7))
                     OnboardingScreen(
                         onContinue = { navController.navigate(Route.Login.route) }
                     )
                 }
 
-                // 🔐 Login Screen
+                // 🔐 Login
                 composable(Route.Login.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     LoginScreen(
                         onLoginClick = { navController.navigate(Route.Home.route) },
                         onSignUpClick = { navController.navigate(Route.Signup.route) },
-                        onGoogleClick = { /* TODO: Google sign-in */ },
-                        onForgotPasswordClick = { /* TODO: Forgot Password */ }
+                        onGoogleClick = { /* TODO */ },
+                        onForgotPasswordClick = { /* TODO */ }
                     )
                 }
 
-                // 📝 Signup Screen
+                // 📝 Sign Up
                 composable(Route.Signup.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     SignUpScreen(
                         onSignUpClick = { navController.navigate(Route.Home.route) },
                         onLoginClick = { navController.popBackStack(Route.Login.route, false) },
-                        onGoogleClick = { /* TODO: Google sign-in */ }
+                        onGoogleClick = { /* TODO */ }
                     )
                 }
 
-                // 🏠 Home Screen
+                // 🏠 Home
                 composable(Route.Home.route) {
-                    SystemBarColor(color = Color(0xFF00695C))
+                    SystemBarColor(Color(0xFF00695C))
                     HomeScreen(
                         navController = navController,
                         onSearchClick = { navController.navigate(Route.Results.route) }
                     )
                 }
 
-                // 🔍 Search → Results → Seat → Pickup → Checkout
+                // 🔍 Search flow
                 composable(Route.Search.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     SearchScreen(onFindBuses = { navController.navigate(Route.Results.route) })
                 }
 
                 composable(Route.Results.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     ResultsScreen(onChooseBus = { navController.navigate(Route.Seat.route) })
                 }
 
                 composable(Route.Seat.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     SeatSelectionScreen(onSeatsConfirmed = {
                         navController.navigate(Route.PickupMap.route)
                     })
                 }
 
                 composable(Route.PickupMap.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     PickupMapScreen(onPickupChosen = {
                         navController.navigate(Route.Checkout.route)
                     })
                 }
 
                 composable(Route.Checkout.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     CheckoutScreen(onPaymentSuccess = {
                         navController.navigate(Route.Ticket.route)
                     })
                 }
 
-                // 🎟️ Tickets List Screen
+                // 🎟️ Tickets
                 composable(Route.Ticket.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.primary)
+                    SystemBarColor(MaterialTheme.colorScheme.primary)
                     val tickets = listOf(
                         Ticket("Easy Coach", "2025-09-20", "09:00 AM", "A12", "$20"),
                         Ticket("Mash Poa", "2025-09-21", "01:30 PM", "B10", "$25"),
@@ -125,17 +140,14 @@ fun BusGoApp() {
                         navController = navController,
                         tickets = tickets,
                         onTicketClick = { ticket ->
-                            val t = Uri.encode(ticket.title)
-                            val d = Uri.encode(ticket.date)
-                            val ti = Uri.encode(ticket.time)
-                            val s = Uri.encode(ticket.seat)
-                            val p = Uri.encode(ticket.price)
-                            navController.navigate("${Route.TicketDetails.route}/$t/$d/$ti/$s/$p")
+                            val route = "${Route.TicketDetails.route}/" +
+                                    "${Uri.encode(ticket.title)}/${Uri.encode(ticket.date)}/${Uri.encode(ticket.time)}/${Uri.encode(ticket.seat)}/${Uri.encode(ticket.price)}"
+                            navController.navigate(route)
                         }
                     )
                 }
 
-                // 📄 Ticket Details Screen
+                // 📄 Ticket Details
                 composable(
                     route = "${Route.TicketDetails.route}/{title}/{date}/{time}/{seat}/{price}",
                     arguments = listOf(
@@ -146,31 +158,25 @@ fun BusGoApp() {
                         navArgument("price") { type = NavType.StringType }
                     )
                 ) { backStackEntry ->
-                    val title = backStackEntry.arguments?.getString("title") ?: ""
-                    val date = backStackEntry.arguments?.getString("date") ?: ""
-                    val time = backStackEntry.arguments?.getString("time") ?: ""
-                    val seat = backStackEntry.arguments?.getString("seat") ?: ""
-                    val price = backStackEntry.arguments?.getString("price") ?: ""
-
                     TicketDetailsScreen(
-                        title = title,
-                        date = date,
-                        time = time,
-                        seat = seat,
-                        price = price,
+                        title = backStackEntry.arguments?.getString("title") ?: "",
+                        date = backStackEntry.arguments?.getString("date") ?: "",
+                        time = backStackEntry.arguments?.getString("time") ?: "",
+                        seat = backStackEntry.arguments?.getString("seat") ?: "",
+                        price = backStackEntry.arguments?.getString("price") ?: "",
                         onBack = { navController.popBackStack() }
                     )
                 }
 
-                // 👤 Profile Screen
+                // 👤 Profile
                 composable(Route.Profile.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.surface)
+                    SystemBarColor(MaterialTheme.colorScheme.surface)
                     ProfileScreen(navController = navController)
                 }
 
-                // ⚙️ Settings Screen (added for completeness)
+                // ⚙️ Settings
                 composable(Route.Settings.route) {
-                    SystemBarColor(color = MaterialTheme.colorScheme.surface)
+                    SystemBarColor(MaterialTheme.colorScheme.surface)
                     SettingsScreen(
                         navController = navController,
                         onBack = { navController.popBackStack() }
