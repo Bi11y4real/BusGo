@@ -15,15 +15,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavHostController
 import com.example.busgo.R
+import com.example.busgo.ui.components.BottomNavBar
+import com.example.busgo.navigation.Route
 
 data class Booking(val date: String, val route: String, val time: String, val imageRes: Int)
 
 @Composable
 fun HomeScreen(
-    onSearchClick: () -> Unit,
-    onProfileClick: () -> Unit,
-    onTicketClick: () -> Unit
+    navController: NavHostController,
+    onSearchClick: () -> Unit
 ) {
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
@@ -38,26 +40,16 @@ fun HomeScreen(
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                NavigationBarItem(
-                    selected = true,
-                    onClick = { },
-                    icon = { Icon(painterResource(R.drawable.ic_home), contentDescription = "Home") },
-                    label = { Text("Home") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onTicketClick,
-                    icon = { Icon(painterResource(R.drawable.ic_ticket), contentDescription = "Tickets") },
-                    label = { Text("Tickets") }
-                )
-                NavigationBarItem(
-                    selected = false,
-                    onClick = onProfileClick,
-                    icon = { Icon(Icons.Default.AccountCircle, contentDescription = "Profile") },
-                    label = { Text("Profile") }
-                )
-            }
+            BottomNavBar(
+                currentRoute = Route.Home.route,
+                onNavigate = { route ->
+                    if (route != Route.Home.route) {
+                        navController.navigate(route) {
+                            popUpTo(Route.Home.route) { inclusive = false }
+                        }
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         LazyColumn(
@@ -73,7 +65,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("BookMyBus", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    IconButton(onClick = onProfileClick) {
+                    IconButton(onClick = { navController.navigate(Route.Profile.route) }) {
                         Icon(Icons.Default.AccountCircle, contentDescription = "Profile")
                     }
                 }
@@ -92,9 +84,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(16.dp))
 
                 // Passengers selector
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Number of Passengers", fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(16.dp))
                     IconButton(onClick = { if (passengers > 1) passengers-- }) {
@@ -110,7 +100,9 @@ fun HomeScreen(
 
                 Button(
                     onClick = onSearchClick,
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00695C))
                 ) {
                     Text("Search")

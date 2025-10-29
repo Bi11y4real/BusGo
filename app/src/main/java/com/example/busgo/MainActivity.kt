@@ -76,9 +76,8 @@ fun BusGoApp() {
                 composable(Route.Home.route) {
                     SystemBarColor(color = Color(0xFF00695C))
                     HomeScreen(
-                        onSearchClick = { navController.navigate(Route.Results.route) },
-                        onProfileClick = { navController.navigate(Route.Profile.route) },
-                        onTicketClick = { navController.navigate(Route.Ticket.route) }
+                        navController = navController,
+                        onSearchClick = { navController.navigate(Route.Results.route) }
                     )
                 }
 
@@ -123,6 +122,7 @@ fun BusGoApp() {
                         Ticket("Super Metro", "2025-09-22", "10:00 AM", "C03", "$18")
                     )
                     TicketsScreen(
+                        navController = navController,
                         tickets = tickets,
                         onTicketClick = { ticket ->
                             val t = Uri.encode(ticket.title)
@@ -165,7 +165,16 @@ fun BusGoApp() {
                 // 👤 Profile Screen
                 composable(Route.Profile.route) {
                     SystemBarColor(color = MaterialTheme.colorScheme.surface)
-                    ProfileScreen()
+                    ProfileScreen(navController = navController)
+                }
+
+                // ⚙️ Settings Screen (added for completeness)
+                composable(Route.Settings.route) {
+                    SystemBarColor(color = MaterialTheme.colorScheme.surface)
+                    SettingsScreen(
+                        navController = navController,
+                        onBack = { navController.popBackStack() }
+                    )
                 }
             }
         }
