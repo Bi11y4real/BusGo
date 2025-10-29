@@ -9,6 +9,8 @@ sealed class Route(val route: String) {
 
     object Profile : Route("profile")
 
+    object Settings : Route("settings")
+
     object Search : Route("search")
     object Results : Route("results")
     object Seat : Route("seat")

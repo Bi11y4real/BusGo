@@ -18,17 +18,22 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import com.example.busgo.navigation.Route
 import com.example.busgo.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel = viewModel()) {
+fun ProfileScreen(
+    navController: NavController,
+    viewModel: ProfileViewModel = viewModel()
+) {
     var name by remember { mutableStateOf(viewModel.userName.value) }
     var email by remember { mutableStateOf(viewModel.userEmail.value) }
 
@@ -150,14 +155,22 @@ fun ProfileScreen(viewModel: ProfileViewModel = viewModel()) {
                 ProfileActionItem(
                     icon = Icons.Default.Settings,
                     title = "Account Settings",
-                    onClick = { /* TODO: Navigate to settings */ }
+                    onClick = {
+                        // ✅ Navigate to Settings Screen
+                        navController.navigate(Route.Settings.route)
+                    }
                 )
                 ProfileActionItem(
                     icon = Icons.Default.ExitToApp,
                     title = "Logout",
                     textColor = Color.Red,
                     iconTint = Color.Red,
-                    onClick = { /* TODO: Handle logout */ }
+                    onClick = {
+                        // ✅ Navigate back to Login and clear backstack
+                        navController.navigate(Route.Login.route) {
+                            popUpTo(Route.Home.route) { inclusive = true }
+                        }
+                    }
                 )
             }
 

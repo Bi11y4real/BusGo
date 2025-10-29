@@ -1,5 +1,3 @@
-
-
 package com.example.busgo.ui.screens
 
 import androidx.compose.foundation.clickable
@@ -10,21 +8,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import com.example.busgo.navigation.Route
+import com.example.busgo.ui.components.BottomNavBar
 import com.example.busgo.ui.model.Ticket
-
-// Dummy data model for a Ticket
-data class Ticket(
-    val id: String,
-    val busName: String,
-    val date: String,
-    val time: String,
-    val seat: String,
-    val price: String
-)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TicketsScreen(
+    navController: NavHostController,
     tickets: List<Ticket>,
     onTicketClick: (Ticket) -> Unit
 ) {
@@ -33,13 +25,25 @@ fun TicketsScreen(
             TopAppBar(
                 title = { Text("My Tickets") }
             )
+        },
+        bottomBar = {
+            BottomNavBar(
+                currentRoute = Route.Ticket.route,
+                onNavigate = { route ->
+                    if (route != Route.Ticket.route) {
+                        navController.navigate(route) {
+                            popUpTo(Route.Home.route) { inclusive = false }
+                        }
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             items(tickets) { ticket ->
                 Card(
