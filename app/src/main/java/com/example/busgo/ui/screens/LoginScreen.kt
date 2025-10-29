@@ -1,5 +1,6 @@
 package com.example.busgo.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -9,10 +10,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.busgo.data.AuthManager
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(
@@ -21,9 +25,13 @@ fun LoginScreen(
     onGoogleClick: () -> Unit,
     onForgotPasswordClick: () -> Unit
 ) {
-    var phone by remember { mutableStateOf("") }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -33,17 +41,15 @@ fun LoginScreen(
         verticalArrangement = Arrangement.Top
     ) {
         Spacer(Modifier.height(40.dp))
-
         Text("BUS GO", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         Spacer(Modifier.height(8.dp))
         Text("Welcome Back", fontWeight = FontWeight.Bold, fontSize = 24.sp)
-
         Spacer(Modifier.height(32.dp))
 
         OutlinedTextField(
-            value = phone,
-            onValueChange = { phone = it },
-            label = { Text("Phone Number") },
+            value = email,
+            onValueChange = { email = it },
+            label = { Text("Email") },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -68,7 +74,6 @@ fun LoginScreen(
                 .clickable { onForgotPasswordClick() }
         )
 
-        // 🔴 Error message if validation fails
         errorMessage?.let {
             Spacer(Modifier.height(12.dp))
             Text(it, color = Color.Red, fontSize = 14.sp)
@@ -79,20 +84,30 @@ fun LoginScreen(
         Button(
             onClick = {
                 when {
-                    phone.isBlank() -> errorMessage = "Phone number cannot be empty"
+                    email.isBlank() -> errorMessage = "Email cannot be empty"
                     password.isBlank() -> errorMessage = "Password cannot be empty"
                     else -> {
                         errorMessage = null
-                        onLoginClick()
+                        loading = true
+                        scope.launch {
+                            val result = AuthManager.loginUser(email, password)
+                            loading = false
+                            result.onSuccess {
+                                Toast.makeText(context, "Welcome ${it?.email}", Toast.LENGTH_SHORT).show()
+                                onLoginClick()
+                            }.onFailure {
+                                errorMessage = it.message
+                            }
+                        }
                     }
                 }
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
-            shape = MaterialTheme.shapes.medium
+            enabled = !loading
         ) {
-            Text("Login")
+            Text(if (loading) "Logging in..." else "Login")
         }
 
         Spacer(Modifier.height(12.dp))
