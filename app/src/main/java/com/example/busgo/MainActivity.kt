@@ -24,17 +24,13 @@ import com.example.busgo.ui.theme.BusGoTheme
 import com.google.accompanist.systemuicontroller.rememberSystemUiController
 import com.google.firebase.FirebaseApp
 import com.example.busgo.data.AuthManager
+import com.google.android.gms.maps.model.LatLng
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // ✅ Initialize Firebase
         FirebaseApp.initializeApp(this)
-
-        setContent {
-            BusGoApp()
-        }
+        setContent { BusGoApp() }
     }
 }
 
@@ -43,7 +39,6 @@ class MainActivity : ComponentActivity() {
 fun BusGoApp() {
     val navController = rememberNavController()
 
-    // ✅ Determine start screen based on login state
     val startDestination = if (AuthManager.currentUser != null) {
         Route.Home.route
     } else {
@@ -58,36 +53,30 @@ fun BusGoApp() {
                 modifier = Modifier.padding(innerPadding)
             ) {
 
-                // 🚀 Onboarding
                 composable(Route.Onboarding.route) {
                     SystemBarColor(Color(0xFF4FC3F7))
-                    OnboardingScreen(
-                        onContinue = { navController.navigate(Route.Login.route) }
-                    )
+                    OnboardingScreen(onContinue = { navController.navigate(Route.Login.route) })
                 }
 
-                // 🔐 Login
                 composable(Route.Login.route) {
                     SystemBarColor(MaterialTheme.colorScheme.primary)
                     LoginScreen(
                         onLoginClick = { navController.navigate(Route.Home.route) },
                         onSignUpClick = { navController.navigate(Route.Signup.route) },
-                        onGoogleClick = { /* TODO */ },
-                        onForgotPasswordClick = { /* TODO */ }
+                        onGoogleClick = { },
+                        onForgotPasswordClick = { }
                     )
                 }
 
-                // 📝 Sign Up
                 composable(Route.Signup.route) {
                     SystemBarColor(MaterialTheme.colorScheme.primary)
                     SignUpScreen(
                         onSignUpClick = { navController.navigate(Route.Home.route) },
                         onLoginClick = { navController.popBackStack(Route.Login.route, false) },
-                        onGoogleClick = { /* TODO */ }
+                        onGoogleClick = { }
                     )
                 }
 
-                // 🏠 Home
                 composable(Route.Home.route) {
                     SystemBarColor(Color(0xFF00695C))
                     HomeScreen(
@@ -96,39 +85,100 @@ fun BusGoApp() {
                     )
                 }
 
-                // 🔍 Search flow
                 composable(Route.Search.route) {
                     SystemBarColor(MaterialTheme.colorScheme.primary)
                     SearchScreen(onFindBuses = { navController.navigate(Route.Results.route) })
                 }
 
-                composable(Route.Results.route) {
-                    SystemBarColor(MaterialTheme.colorScheme.primary)
-                    ResultsScreen(onChooseBus = { navController.navigate(Route.Seat.route) })
+                composable(
+                    route = "searchResults?from={from}&to={to}&pickupLat={pickupLat}&pickupLng={pickupLng}&date={date}&passengers={passengers}",
+                    arguments = listOf(
+                        navArgument("from") { type = NavType.StringType; defaultValue = "" },
+                        navArgument("to") { type = NavType.StringType; defaultValue = "" },
+                        navArgument("pickupLat") { type = NavType.StringType; defaultValue = "" },
+                        navArgument("pickupLng") { type = NavType.StringType; defaultValue = "" },
+                        navArgument("date") { type = NavType.StringType; defaultValue = "" },
+                        navArgument("passengers") { type = NavType.IntType; defaultValue = 1 }
+                    )
+                ) { backStackEntry ->
+                    val from = backStackEntry.arguments?.getString("from") ?: ""
+                    val to = backStackEntry.arguments?.getString("to") ?: ""
+                    val pickupLat = backStackEntry.arguments?.getString("pickupLat")?.toDoubleOrNull()
+                    val pickupLng = backStackEntry.arguments?.getString("pickupLng")?.toDoubleOrNull()
+                    val date = backStackEntry.arguments?.getString("date") ?: ""
+                    val passengers = backStackEntry.arguments?.getInt("passengers") ?: 1
+
+                    ResultsScreen(
+                        from = from,
+                        to = to,
+                        pickupLat = pickupLat,
+                        pickupLng = pickupLng,
+                        date = date,
+                        passengers = passengers,
+                        navController = navController
+                    )
                 }
+
+
+
 
                 composable(Route.Seat.route) {
                     SystemBarColor(MaterialTheme.colorScheme.primary)
-                    SeatSelectionScreen(onSeatsConfirmed = {
-                        navController.navigate(Route.PickupMap.route)
-                    })
+                    SeatSelectionScreen(onSeatsConfirmed = { navController.navigate(Route.PickupMap.route) })
                 }
 
                 composable(Route.PickupMap.route) {
                     SystemBarColor(MaterialTheme.colorScheme.primary)
-                    PickupMapScreen(onPickupChosen = {
-                        navController.navigate(Route.Checkout.route)
-                    })
+                    PickupMapScreen(
+                        navHostController = navController,
+                        onPickupChosen = { latLng: LatLng ->
+                            println("MainActivity: Pickup chosen at: ${latLng.latitude}, ${latLng.longitude}")
+                            // We intentionally pop back from PickupMapScreen after saving; home will pick up saved state
+                        }
+                    )
                 }
+                composable(
+                    route = "seatSelection/{busId}",
+                    arguments = listOf(navArgument("busId") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val busId = backStackEntry.arguments?.getString("busId") ?: ""
+                    SeatSelectionScreen(navController = navController, busId = busId)
+                }
+                composable(
+                    route = "passengerDetails/{busId}/{selectedSeats}",
+                    arguments = listOf(
+                        navArgument("busId") { type = NavType.StringType },
+                        navArgument("selectedSeats") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val busId = backStackEntry.arguments?.getString("busId") ?: ""
+                    val selectedSeats = backStackEntry.arguments?.getString("selectedSeats") ?: ""
+                    PassengerDetailsScreen(navController, busId, selectedSeats)
+                }
+                composable(
+                    route = "payment/{busId}/{seats}/{name}/{phone}",
+                    arguments = listOf(
+                        navArgument("busId") { type = NavType.StringType },
+                        navArgument("seats") { type = NavType.StringType },
+                        navArgument("name") { type = NavType.StringType },
+                        navArgument("phone") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val busId = backStackEntry.arguments?.getString("busId") ?: ""
+                    val seats = backStackEntry.arguments?.getString("seats") ?: ""
+                    val name = backStackEntry.arguments?.getString("name") ?: ""
+                    val phone = backStackEntry.arguments?.getString("phone") ?: ""
+                    PaymentScreen(navController, busId, seats, name, phone)
+                }
+
+
+
 
                 composable(Route.Checkout.route) {
                     SystemBarColor(MaterialTheme.colorScheme.primary)
-                    CheckoutScreen(onPaymentSuccess = {
-                        navController.navigate(Route.Ticket.route)
-                    })
+                    CheckoutScreen(onPaymentSuccess = { navController.navigate(Route.Ticket.route) })
                 }
 
-                // 🎟️ Tickets
                 composable(Route.Ticket.route) {
                     SystemBarColor(MaterialTheme.colorScheme.primary)
                     val tickets = listOf(
@@ -136,18 +186,13 @@ fun BusGoApp() {
                         Ticket("Mash Poa", "2025-09-21", "01:30 PM", "B10", "$25"),
                         Ticket("Super Metro", "2025-09-22", "10:00 AM", "C03", "$18")
                     )
-                    TicketsScreen(
-                        navController = navController,
-                        tickets = tickets,
-                        onTicketClick = { ticket ->
-                            val route = "${Route.TicketDetails.route}/" +
-                                    "${Uri.encode(ticket.title)}/${Uri.encode(ticket.date)}/${Uri.encode(ticket.time)}/${Uri.encode(ticket.seat)}/${Uri.encode(ticket.price)}"
-                            navController.navigate(route)
-                        }
-                    )
+                    TicketsScreen(navController = navController, tickets = tickets, onTicketClick = { ticket ->
+                        val route = "${Route.TicketDetails.route}/" +
+                                "${Uri.encode(ticket.title)}/${Uri.encode(ticket.date)}/${Uri.encode(ticket.time)}/${Uri.encode(ticket.seat)}/${Uri.encode(ticket.price)}"
+                        navController.navigate(route)
+                    })
                 }
 
-                // 📄 Ticket Details
                 composable(
                     route = "${Route.TicketDetails.route}/{title}/{date}/{time}/{seat}/{price}",
                     arguments = listOf(
@@ -168,28 +213,21 @@ fun BusGoApp() {
                     )
                 }
 
-                // 👤 Profile
                 composable(Route.Profile.route) {
                     SystemBarColor(MaterialTheme.colorScheme.surface)
                     ProfileScreen(navController = navController)
                 }
 
-                // ⚙️ Settings
                 composable(Route.Settings.route) {
                     SystemBarColor(MaterialTheme.colorScheme.surface)
-                    SettingsScreen(
-                        navController = navController,
-                        onBack = { navController.popBackStack() }
-                    )
+                    SettingsScreen(navController = navController, onBack = { navController.popBackStack() })
                 }
             }
         }
     }
 }
 
-/**
- * 🔹 Helper composable to set system bar colors dynamically
- */
+/** helper */
 @Composable
 fun SystemBarColor(color: Color) {
     val systemUiController = rememberSystemUiController()
