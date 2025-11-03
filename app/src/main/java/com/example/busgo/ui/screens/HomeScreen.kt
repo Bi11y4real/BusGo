@@ -1,6 +1,8 @@
 package com.example.busgo.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,15 +12,23 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.busgo.R
-import com.example.busgo.ui.components.BottomNavBar
 import com.example.busgo.navigation.Route
+import com.example.busgo.ui.components.BottomNavBar
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Observer
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import android.net.Uri
+
 
 data class Booking(val date: String, val route: String, val time: String, val imageRes: Int)
 
@@ -29,14 +39,44 @@ fun HomeScreen(
 ) {
     var from by remember { mutableStateOf("") }
     var to by remember { mutableStateOf("") }
-    var pickup by remember { mutableStateOf("") }
+    var pickup by rememberSaveable { mutableStateOf("") }
+    var pickupLat by rememberSaveable { mutableStateOf<Double?>(null) }
+    var pickupLng by rememberSaveable { mutableStateOf<Double?>(null) }
     var date by remember { mutableStateOf("") }
     var passengers by remember { mutableStateOf(1) }
+    val context = LocalContext.current
 
-    val recentBookings = listOf(
-        Booking("01-02-2025", "Nairobi - Nakuru", "12:00 PM - 4:00 PM", R.drawable.ic_busgo_logo),
-        Booking("05-12-2024", "Nairobi - Mombasa", "8:00 AM - 2:00 PM", R.drawable.ic_busgo_logo)
-    )
+    val recentBookings = remember {
+        listOf(
+            Booking("01-02-2025", "Nairobi - Nakuru", "12:00 PM - 4:00 PM", R.drawable.ic_busgo_logo),
+            Booking("05-12-2024", "Nairobi - Mombasa", "8:00 AM - 2:00 PM", R.drawable.ic_busgo_logo)
+        )
+    }
+
+    // Observe saved state (from PickupMapScreen)
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+    val savedStateHandle = currentBackStackEntry?.savedStateHandle
+
+    DisposableEffect(savedStateHandle) {
+        val observerAddress = Observer<String> { newAddress ->
+            if (!newAddress.isNullOrEmpty()) {
+                pickup = newAddress
+                savedStateHandle?.remove<String>("pickup_location_address")
+            }
+        }
+        val observerLat = Observer<Double> { newLat -> pickupLat = newLat }
+        val observerLng = Observer<Double> { newLng -> pickupLng = newLng }
+
+        savedStateHandle?.getLiveData<String>("pickup_location_address")?.observeForever(observerAddress)
+        savedStateHandle?.getLiveData<Double>("pickup_lat")?.observeForever(observerLat)
+        savedStateHandle?.getLiveData<Double>("pickup_lng")?.observeForever(observerLng)
+
+        onDispose {
+            savedStateHandle?.getLiveData<String>("pickup_location_address")?.removeObserver(observerAddress)
+            savedStateHandle?.getLiveData<Double>("pickup_lat")?.removeObserver(observerLat)
+            savedStateHandle?.getLiveData<Double>("pickup_lng")?.removeObserver(observerLng)
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -58,7 +98,6 @@ fun HomeScreen(
                 .padding(16.dp)
         ) {
             item {
-                // Top bar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -72,18 +111,63 @@ fun HomeScreen(
 
                 Spacer(Modifier.height(16.dp))
 
-                // Input fields
-                OutlinedTextField(value = from, onValueChange = { from = it }, label = { Text("From") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = from,
+                    onValueChange = { from = it },
+                    label = { Text("From") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = to, onValueChange = { to = it }, label = { Text("To") }, modifier = Modifier.fillMaxWidth())
+
+                OutlinedTextField(
+                    value = to,
+                    onValueChange = { to = it },
+                    label = { Text("To") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = pickup, onValueChange = { pickup = it }, label = { Text("Pickup Point (Optional)") }, modifier = Modifier.fillMaxWidth())
+
+                // Pickup point
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(65.dp)
+                        .padding(vertical = 4.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    OutlinedTextField(
+                        value = if (pickup.isNotEmpty()) pickup else "Tap to select pickup point",
+                        onValueChange = {},
+                        label = { Text("Pickup Point") },
+                        readOnly = true,
+                        enabled = false,
+                        modifier = Modifier.matchParentSize().alpha(0.9f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                navController.navigate(Route.PickupMap.route)
+                            }
+                    )
+                }
+
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(value = date, onValueChange = { date = it }, label = { Text("Date") }, modifier = Modifier.fillMaxWidth())
+
+                OutlinedTextField(
+                    value = date,
+                    onValueChange = { date = it },
+                    label = { Text("Date") },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 Spacer(Modifier.height(16.dp))
 
-                // Passengers selector
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Number of Passengers", fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(16.dp))
@@ -99,22 +183,25 @@ fun HomeScreen(
                 Spacer(Modifier.height(16.dp))
 
                 Button(
-                    onClick = onSearchClick,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00695C))
+                    onClick = {
+                        if (from.isNotEmpty() && to.isNotEmpty() && date.isNotEmpty()) {
+                            val route = "searchResults?from=${Uri.encode(from)}&to=${Uri.encode(to)}" +
+                                    "&pickupLat=${pickupLat ?: ""}&pickupLng=${pickupLng ?: ""}" +
+                                    "&date=${Uri.encode(date)}&passengers=$passengers"
+                            navController.navigate(route)
+                        } else {
+                            Toast.makeText(context, "Please fill all fields", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 ) {
                     Text("Search")
                 }
 
                 Spacer(Modifier.height(24.dp))
-
                 Text("Recent Bookings", fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
             }
 
-            // Recent bookings list
             items(recentBookings) { booking ->
                 Row(
                     modifier = Modifier
