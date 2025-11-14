@@ -170,6 +170,38 @@ fun BusGoApp() {
                     val phone = backStackEntry.arguments?.getString("phone") ?: ""
                     PaymentScreen(navController, busId, seats, name, phone)
                 }
+                composable(
+                    route = "paymentProcessing/{busId}/{seats}/{name}/{phone}",
+                    arguments = listOf(
+                        navArgument("busId") { type = NavType.StringType },
+                        navArgument("seats") { type = NavType.StringType },
+                        navArgument("name") { type = NavType.StringType },
+                        navArgument("phone") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val busId = backStackEntry.arguments?.getString("busId") ?: ""
+                    val seats = backStackEntry.arguments?.getString("seats") ?: ""
+                    val name = backStackEntry.arguments?.getString("name") ?: ""
+                    val phone = backStackEntry.arguments?.getString("phone") ?: ""
+
+                    PaymentProcessingScreen(navController, busId, seats, name, phone)
+                }
+
+
+                composable(
+                    route = "paymentSuccess/{busId}",
+                    arguments = listOf(
+                        navArgument("busId") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val busId = backStackEntry.arguments?.getString("busId") ?: ""
+                    PaymentSuccessScreen(navController, busId)
+                }
+
+                composable("ticketDetails/{busId}") { backStackEntry ->
+                    val busId = backStackEntry.arguments?.getString("busId") ?: ""
+                    // Load ticket details from Firestore and show TicketDetailsScreen
+                }
 
 
 

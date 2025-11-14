@@ -22,6 +22,9 @@ sealed class Route(val route: String) {
     object SeatSelection : Route("seatSelection")
     object PassengerDetails : Route("passengerDetails")
     object Payment : Route("payment")
+    object PaymentProcessing : Route("paymentProcessing")
+    object PaymentSuccess : Route("paymentSuccess")
+
 
 
 }
