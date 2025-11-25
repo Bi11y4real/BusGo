@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.example.busgo.navigation.Route
+import com.example.busgo.ui.components.BottomNavBar // ✅ Import this
 import com.example.busgo.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,9 +45,21 @@ fun ProfileScreen(
             CenterAlignedTopAppBar(
                 title = { Text("Profile", style = MaterialTheme.typography.titleLarge) },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.background,
                 )
+            )
+        },
+        // 🟢 ADDED BOTTOM BAR HERE
+        bottomBar = {
+            BottomNavBar(
+                currentRoute = Route.Profile.route,
+                onNavigate = { route ->
+                    if (route != Route.Profile.route) {
+                        navController.navigate(route) {
+                            popUpTo(Route.Home.route) { inclusive = false }
+                        }
+                    }
+                }
             )
         }
     ) { padding ->
@@ -54,40 +67,42 @@ fun ProfileScreen(
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // --- Profile Image Section ---
+            // --- Profile Image ---
             Box(contentAlignment = Alignment.BottomEnd) {
                 Image(
-                    painter = rememberAsyncImagePainter(viewModel.profilePicUrl.value),
+                    painter = rememberAsyncImagePainter(
+                        model = viewModel.profilePicUrl.value.ifBlank { "https://via.placeholder.com/150" }
+                    ),
                     contentDescription = "Profile picture",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(130.dp)
                         .clip(CircleShape)
                         .border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        .background(Color.LightGray)
                 )
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit photo",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
-                        .size(28.dp)
-                        .offset(x = (-8).dp, y = (-8).dp)
+                        .size(32.dp)
+                        .offset(x = 0.dp, y = 0.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(MaterialTheme.colorScheme.primary)
                         .padding(6.dp)
-                        .clickable { /* TODO: Add image picker */ }
+                        .clickable { /* TODO: Image Picker */ }
                 )
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = name,
+                text = name.ifBlank { "Guest User" },
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -99,18 +114,14 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // --- Editable Profile Info Card ---
-            ElevatedCard(
+            // --- Editable Info Card ---
+            Card(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Personal Information",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Text("Personal Information", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedTextField(
@@ -118,27 +129,21 @@ fun ProfileScreen(
                         onValueChange = { name = it },
                         label = { Text("Full Name") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
                         singleLine = true
                     )
-
                     Spacer(modifier = Modifier.height(12.dp))
-
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it },
                         label = { Text("Email Address") },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        singleLine = true
+                        singleLine = true,
+                        enabled = false // Email usually shouldn't be edited directly
                     )
-
                     Spacer(modifier = Modifier.height(20.dp))
-
                     Button(
                         onClick = { viewModel.updateProfile(name, email) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Save Changes")
                     }
@@ -147,70 +152,45 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(30.dp))
 
-            // --- Settings and Logout ---
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ProfileActionItem(
-                    icon = Icons.Default.Settings,
-                    title = "Account Settings",
-                    onClick = {
-                        // ✅ Navigate to Settings Screen
-                        navController.navigate(Route.Settings.route)
+            // --- Actions ---
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ProfileActionItem(Icons.Default.Settings, "Account Settings") {
+                    navController.navigate(Route.Settings.route)
+                }
+                ProfileActionItem(Icons.Default.ExitToApp, "Logout", textColor = MaterialTheme.colorScheme.error, iconTint = MaterialTheme.colorScheme.error) {
+                    // Handle Logout Logic here (FirebaseAuth.signOut)
+                    navController.navigate(Route.Login.route) {
+                        popUpTo(0) // Clear stack
                     }
-                )
-                ProfileActionItem(
-                    icon = Icons.Default.ExitToApp,
-                    title = "Logout",
-                    textColor = Color.Red,
-                    iconTint = Color.Red,
-                    onClick = {
-                        // ✅ Navigate back to Login and clear backstack
-                        navController.navigate(Route.Login.route) {
-                            popUpTo(Route.Home.route) { inclusive = true }
-                        }
-                    }
-                )
+                }
             }
-
-            Spacer(modifier = Modifier.height(40.dp))
-            Text(
-                text = "BusGo App © 2025",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall
-            )
         }
     }
 }
 
+// Helper for the buttons
 @Composable
 fun ProfileActionItem(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
-    textColor: Color = MaterialTheme.colorScheme.onBackground,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
     iconTint: Color = MaterialTheme.colorScheme.primary,
     onClick: () -> Unit
 ) {
     Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onClick() },
+        onClick = onClick,
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 2.dp,
-        color = MaterialTheme.colorScheme.surface
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+            modifier = Modifier.padding(16.dp)
         ) {
-            Icon(imageVector = icon, contentDescription = title, tint = iconTint)
+            Icon(imageVector = icon, contentDescription = null, tint = iconTint)
             Spacer(modifier = Modifier.width(16.dp))
-            Text(
-                text = title,
-                color = textColor,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-            )
+            Text(text = title, color = textColor, fontWeight = FontWeight.Medium)
         }
     }
 }
