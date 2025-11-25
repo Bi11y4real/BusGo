@@ -105,6 +105,11 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.2")
     implementation("androidx.compose.material:material-icons-extended")
+    // QR Code Generator
+    implementation("com.google.zxing:core:3.5.2")
+
+    // Coil for loading images (if you have bus logos URLs, optional but good)
+    implementation("io.coil-kt:coil-compose:2.4.0")
 }
 
 

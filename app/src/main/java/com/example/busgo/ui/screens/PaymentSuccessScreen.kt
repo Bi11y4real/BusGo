@@ -10,9 +10,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.example.busgo.navigation.Route
 
 @Composable
-fun PaymentSuccessScreen(navController: NavController, busId: String) {
+fun PaymentSuccessScreen(
+    navController: NavController,
+    bookingId: String // 🟢 Changed variable name from busId to bookingId
+) {
     Scaffold { padding ->
         Column(
             modifier = Modifier
@@ -32,9 +36,24 @@ fun PaymentSuccessScreen(navController: NavController, busId: String) {
             Text("Payment Successful!", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(8.dp))
             Text("Your ticket has been booked successfully.", style = MaterialTheme.typography.bodyMedium)
+
             Spacer(modifier = Modifier.height(32.dp))
-            Button(onClick = { navController.navigate("ticketDetails/$busId") }) {
+
+            Button(onClick = {
+                // 🟢 Pass the bookingId correctly
+                navController.navigate("${Route.TicketDetails.route}/$bookingId")
+            }) {
                 Text("View Ticket")
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            OutlinedButton(onClick = {
+                navController.navigate(Route.Home.route) {
+                    popUpTo(Route.Home.route) { inclusive = true }
+                }
+            }) {
+                Text("Back to Home")
             }
         }
     }
