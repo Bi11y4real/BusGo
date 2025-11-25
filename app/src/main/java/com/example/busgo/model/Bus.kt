@@ -13,5 +13,6 @@ data class Bus(
     val totalSeats: Int = 0,
     val routeStops: List<String> = emptyList(),
     val routePolyline: String? = null,
-    val bookedSeats: List<String> = emptyList()
+    val bookedSeats: List<String> = emptyList(),
+    val imageUrl: String = ""
 )

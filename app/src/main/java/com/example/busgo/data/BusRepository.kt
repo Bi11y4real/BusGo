@@ -11,15 +11,22 @@ object BusRepository {
     private val firestore = FirebaseFirestore.getInstance()
 
     /**
-     * Search buses that match from/to/date and are within [distanceThresholdMeters]
-     * of the provided pickupLat/pickupLng and have enough seats.
+     * Fetch a single bus details
      */
-
     suspend fun getBusById(busId: String): Bus? {
-        val doc = firestore.collection("buses").document(busId).get().await()
-        return doc.toObject(Bus::class.java)?.copy(id = doc.id)
+        return try {
+            val doc = firestore.collection("buses").document(busId).get().await()
+            doc.toObject(Bus::class.java)?.copy(id = doc.id)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 
+    /**
+     * Search buses that match from/to/date and are within [distanceThresholdMeters]
+     * of the provided pickupLat/pickupLng (if provided).
+     */
     suspend fun searchBuses(
         from: String,
         to: String,
@@ -27,9 +34,10 @@ object BusRepository {
         pickupLng: Double?,
         date: String,
         passengers: Int,
-        distanceThresholdMeters: Double = 1500.0 // default 50 m
+        distanceThresholdMeters: Double = 2500.0
     ): List<Bus> {
-        // Basic query by from/to/date
+        // 1. Basic query by from/to/date
+        // Note: Firestore queries are case-sensitive!
         val snapshot = firestore.collection("buses")
             .whereEqualTo("from", from)
             .whereEqualTo("to", to)
@@ -37,32 +45,34 @@ object BusRepository {
             .get()
             .await()
 
-        // transform
         val decoded = snapshot.documents.mapNotNull { doc ->
             doc.toObject(Bus::class.java)?.copy(id = doc.id)
         }
 
-        // If no pickup coordinates provided, fall back to original "routeStops contains pickup string" behavior
+        // 2. Filter by Seats
+        val seatFiltered = decoded.filter { it.availableSeats >= passengers }
+
+        // 3. If no geo-coordinates provided, return seat filtered list
         if (pickupLat == null || pickupLng == null) {
-            // no geo-check possible — filter only by seats
-            return decoded.filter { bus ->
-                bus.availableSeats >= passengers
-            }
+            return seatFiltered
         }
 
+        // 4. Filter by Polyline Proximity using MapUtils
         val pickupPoint = LatLng(pickupLat, pickupLng)
 
-        // compute distance between pickup and each bus route and keep those within threshold & seats
-        val filtered = decoded.filter { bus ->
+        val finalFiltered = seatFiltered.filter { bus ->
             val polyline = bus.routePolyline
-            if (polyline.isNullOrBlank()) return@filter false // can't check
-            val distMeters = MapUtils.distanceToEncodedPolylineMeters(pickupPoint, polyline)
-            val sufficientSeats = bus.availableSeats >= passengers
-            sufficientSeats && (distMeters <= distanceThresholdMeters)
+            // Check if pickup point is within threshold of the route using the new MapUtils logic
+            MapUtils.isLocationOnRoute(pickupPoint, polyline, distanceThresholdMeters)
         }
 
-        return filtered
+        return finalFiltered
     }
+
+    /**
+     * Atomic transaction to book seats.
+     * Prevents double booking of the same seat.
+     */
     suspend fun bookSeats(busId: String, selectedSeats: List<String>): Boolean {
         val busRef = firestore.collection("buses").document(busId)
 
@@ -95,5 +105,4 @@ object BusRepository {
             false // failure
         }
     }
-
 }

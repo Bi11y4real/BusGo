@@ -189,13 +189,18 @@ fun BusGoApp() {
 
 
                 composable(
-                    route = "paymentSuccess/{busId}",
-                    arguments = listOf(
-                        navArgument("busId") { type = NavType.StringType }
-                    )
+                    route = "paymentSuccess/{bookingId}", // 🟢 Update route name
+                    arguments = listOf(navArgument("bookingId") { type = NavType.StringType })
                 ) { backStackEntry ->
-                    val busId = backStackEntry.arguments?.getString("busId") ?: ""
-                    PaymentSuccessScreen(navController, busId)
+                    val bookingId = backStackEntry.arguments?.getString("bookingId") ?: ""
+                    PaymentSuccessScreen(navController, bookingId)
+                }
+                composable(
+                    route = "paymentFailed/{reason}",
+                    arguments = listOf(navArgument("reason") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val reason = backStackEntry.arguments?.getString("reason") ?: "Unknown Error"
+                    PaymentFailedScreen(navController, reason)
                 }
 
                 composable("ticketDetails/{busId}") { backStackEntry ->
@@ -212,37 +217,17 @@ fun BusGoApp() {
                 }
 
                 composable(Route.Ticket.route) {
-                    SystemBarColor(MaterialTheme.colorScheme.primary)
-                    val tickets = listOf(
-                        Ticket("Easy Coach", "2025-09-20", "09:00 AM", "A12", "$20"),
-                        Ticket("Mash Poa", "2025-09-21", "01:30 PM", "B10", "$25"),
-                        Ticket("Super Metro", "2025-09-22", "10:00 AM", "C03", "$18")
-                    )
-                    TicketsScreen(navController = navController, tickets = tickets, onTicketClick = { ticket ->
-                        val route = "${Route.TicketDetails.route}/" +
-                                "${Uri.encode(ticket.title)}/${Uri.encode(ticket.date)}/${Uri.encode(ticket.time)}/${Uri.encode(ticket.seat)}/${Uri.encode(ticket.price)}"
-                        navController.navigate(route)
-                    })
-                }
+                    SystemBarColor(MaterialTheme.colorScheme.surface) // Use surface color for white background
 
+
+                    TicketsScreen(navController = navController)
+                }
                 composable(
-                    route = "${Route.TicketDetails.route}/{title}/{date}/{time}/{seat}/{price}",
-                    arguments = listOf(
-                        navArgument("title") { type = NavType.StringType },
-                        navArgument("date") { type = NavType.StringType },
-                        navArgument("time") { type = NavType.StringType },
-                        navArgument("seat") { type = NavType.StringType },
-                        navArgument("price") { type = NavType.StringType }
-                    )
+                    route = "${Route.TicketDetails.route}/{bookingId}",
+                    arguments = listOf(navArgument("bookingId") { type = NavType.StringType })
                 ) { backStackEntry ->
-                    TicketDetailsScreen(
-                        title = backStackEntry.arguments?.getString("title") ?: "",
-                        date = backStackEntry.arguments?.getString("date") ?: "",
-                        time = backStackEntry.arguments?.getString("time") ?: "",
-                        seat = backStackEntry.arguments?.getString("seat") ?: "",
-                        price = backStackEntry.arguments?.getString("price") ?: "",
-                        onBack = { navController.popBackStack() }
-                    )
+                    val bookingId = backStackEntry.arguments?.getString("bookingId") ?: ""
+                    TicketDetailsScreen(navController, bookingId)
                 }
 
                 composable(Route.Profile.route) {
